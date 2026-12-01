@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan Praktikum Fisika Interaktif Berbasis AI</title>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lab: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            200: '#a5f3fc',
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                            700: '#0e7490',
+                            800: '#155e75',
+                            900: '#164e63',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- KaTeX CSS & JS untuk rendering rumus LaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Math.js untuk evaluasi ekspresi fisika dinamis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Mammoth.js (.docx) & PDF.js (.pdf) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        /* Layar LCD 16x2 I2C Virtual */
+        .lcd-16x2-blue {
+            background: linear-gradient(145deg, #0c4a6e, #0369a1);
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 0 6px #1e293b, 0 10px 24px rgba(0, 0, 0, 0.35);
+            color: #e0f2fe;
+            text-shadow: 0 0 8px rgba(186, 230, 253, 0.75);
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.14em;
+        }
+
+        .lcd-16x2-green {
+            background: linear-gradient(145deg, #14532d, #15803d);
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 0 6px #1e293b, 0 10px 24px rgba(0, 0, 0, 0.35);
+            color: #d9f99d;
+            text-shadow: 0 0 8px rgba(217, 249, 157, 0.75);
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.14em;
+        }
+
+        /* Animasi gelombang dan osilasi SVG */
+        @keyframes waveExpand {
+            0% { r: 10; opacity: 0.9; stroke-width: 3; }
+            100% { r: 140; opacity: 0; stroke-width: 0.5; }
+        }
+        .svg-wave-pulse {
+            animation: waveExpand 2.2s infinite ease-out;
+        }
+        .svg-wave-pulse-2 {
+            animation: waveExpand 2.2s infinite ease-out 0.73s;
+        }
+        .svg-wave-pulse-3 {
+            animation: waveExpand 2.2s infinite ease-out 1.46s;
+        }
+
+        @keyframes swingPendulum {
+            0%, 100% { transform: rotate(-16deg); }
+            50% { transform: rotate(16deg); }
+        }
+        .svg-pendulum-swing {
+            transform-origin: 250px 30px;
+            animation: swingPendulum 2s infinite ease-in-out;
+        }
+
+        @keyframes electronFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .svg-circuit-flow {
+            stroke-dasharray: 6 6;
+            animation: electronFlow 1s linear infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+            .print-clean { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== HEADER & PIPELINE UPLOAD AI ==================== -->
+    <header class="bg-gradient-to-r from-slate-950 via-slate-900 to-lab-900 text-white border-b border-lab-700/60 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                <!-- Identitas Modul Praktikum -->
+                <div class="space-y-1.5 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="badge-matkul" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lab-500/20 border border-lab-400/30 text-lab-200 text-xs font-semibold tracking-wide">
+                            <i data-lucide="atom" class="w-3.5 h-3.5 text-lab-400"></i>
+                            <span>Laboratorium Fisika Eksperimen</span>
+                        </span>
+                        <span id="badge-ai-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-medium">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span>Modul Default: Hukum Kuadrat Terbalik</span>
+                        </span>
+                    </div>
+                    <h1 id="header-judul" class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white leading-snug">
+                        Praktikum Hukum Kuadrat Terbalik pada Intensitas Bunyi
+                    </h1>
+                    <p id="header-subjudul" class="text-slate-300 text-xs sm:text-sm max-w-3xl">
+                        Investigasi perambatan gelombang bunyi sumber titik menggunakan lintasan pipa PVC 150 cm, Speaker M3 Metal, sensor MAX4466, ESP32, dan LCD 16x2 I2C.
+                    </p>
+                </div>
+
+                <!-- Panel Kontrol Upload & Adaptasi AI -->
+                <div class="no-print bg-slate-800/80 backdrop-blur border border-slate-700 rounded-2xl p-3.5 flex flex-col gap-2.5 min-w-[310px] sm:min-w-[350px]">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-lab-300 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Adaptasi Otomatis Gemini AI
+                        </span>
+                        <span class="text-[11px] text-slate-400">.PDF / .DOCX / .TXT / .MD</span>
+                    </div>
+
+                    <!-- Dropzone Mini / Tombol Upload -->
+                    <div id="header-dropzone" onclick="document.getElementById('file-upload-input').click()" class="border-2 border-dashed border-lab-500/50 hover:border-lab-400 bg-lab-950/50 hover:bg-lab-900/50 rounded-xl px-4 py-2.5 text-center cursor-pointer transition group">
+                        <input type="file" id="file-upload-input" accept=".pdf,.docx,.txt,.md" class="hidden">
+                        <div class="flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold text-white group-hover:text-lab-200">
+                            <i data-lucide="upload-cloud" class="w-4 h-4 text-lab-400 shrink-0"></i>
+                            <span>Upload File Panduan Praktikum</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Klik atau seret file ke sini untuk menyusun ulang simulasi</p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="openUploadPasteModal()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-medium px-3 py-2 rounded-xl transition cursor-pointer">
+                            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>Tempel Teks</span>
+                        </button>
+                        <button onclick="resetToDefaultModule()" class="inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-950 text-slate-300 hover:text-white text-xs font-medium px-3 py-2 rounded-xl border border-slate-700 transition cursor-pointer" title="Kembalikan ke Modul Default Hukum Kuadrat Terbalik">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span>Reset Default</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bar Progres & Status Pemrosesan AI -->
+            <div id="ai-progress-banner" class="hidden mt-4 rounded-xl bg-lab-950/90 border border-lab-500/40 px-4 py-3 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div id="ai-progress-spinner" class="w-5 h-5 border-2 border-lab-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+                    <div>
+                        <p id="ai-progress-title" class="text-xs sm:text-sm font-semibold text-lab-200">Memproses dokumen panduan...</p>
+                        <p id="ai-progress-sub" class="text-[11px] text-slate-400">AI sedang mengekstrak variabel fisika, rumus, alat, dan merakit simulasi virtual</p>
+                    </div>
+                </div>
+                <button onclick="hideProgressBanner()" class="text-xs text-slate-400 hover:text-white underline shrink-0">Tutup</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== NAVIGASI 4 TAB UTAMA ==================== -->
+    <nav class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex overflow-x-auto gap-1.5 py-2.5" role="tablist">
+                <button onclick="switchTab('tab-1')" id="nav-tab-1" class="tab-nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-lab-700 text-white shadow-sm">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>1. Panduan & Teori</span>
+                </button>
+                <button onclick="switchTab('tab-2')" id="nav-tab-2" class="tab-nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                    <span>2. Prosedur Interaktif</span>
+                </button>
+                <button onclick="switchTab('tab-3')" id="nav-tab-3" class="tab-nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                    <span>3. Simulasi & Pengambilan Data</span>
+                </button>
+                <button onclick="switchTab('tab-4')" id="nav-tab-4" class="tab-nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                    <span>4. Analisis & Asisten AI</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: PANDUAN & TEORI                                              -->
+        <!-- =================================================================== -->
+        <section id="tab-1" class="tab-section space-y-6">
+            <!-- Tujuan Percobaan -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-lab-100 text-lab-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="target" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Tujuan Percobaan</h2>
+                        <p class="text-xs text-slate-500">Target capaian eksperimen berdasarkan modul praktikum aktif</p>
+                    </div>
+                </div>
+                <ul id="render-tujuan" class="space-y-2.5 text-sm text-slate-700"></ul>
+            </div>
+
+            <!-- Landasan Teori & Rumus LaTeX -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+                            <i data-lucide="file-text" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Landasan Teori</h2>
+                            <p class="text-xs text-slate-500">Konsep fisis dan model matematis fenomena</p>
+                        </div>
+                    </div>
+                    <div id="render-teori" class="space-y-3 text-sm text-slate-700 leading-relaxed"></div>
+                </div>
+
+                <!-- Daftar Persamaan Matematis (KaTeX) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="sigma" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Persamaan & Variabel Utama</h2>
+                            <p class="text-xs text-slate-500">Rumus analitis yang digunakan dalam perhitungan</p>
+                        </div>
+                    </div>
+                    <div id="render-rumus" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- Alat dan Bahan -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="cpu" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Alat, Bahan & Perangkat Instrumentasi</h2>
+                            <p class="text-xs text-slate-500">Spesifikasi perangkat keras yang digunakan dalam pengambilan data</p>
+                        </div>
+                    </div>
+                    <span id="render-alat-count" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 self-start sm:self-auto">
+                        5 Perangkat Utama
+                    </span>
+                </div>
+                <div id="render-alat" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: PROSEDUR INTERAKTIF                                          -->
+        <!-- =================================================================== -->
+        <section id="tab-2" class="tab-section hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Prosedur Percobaan & Kalibrasi Interaktif</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Centang setiap tahapan yang telah selesai dilaksanakan di laboratorium</p>
+                    </div>
+                    <div class="flex items-center gap-3 min-w-[230px]">
+                        <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="prosedur-progress-fill" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <span id="prosedur-progress-label" class="text-xs font-mono font-bold text-slate-700">0%</span>
+                    </div>
+                </div>
+
+                <div id="render-prosedur" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: SIMULASI & PENGAMBILAN DATA                                  -->
+        <!-- =================================================================== -->
+        <section id="tab-3" class="tab-section hidden space-y-6">
+            <!-- Panel Atas: Aparatus SVG Dinamis + Layar LCD 16x2 + Panel Kontrol -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="sim-judul-display" class="text-lg font-bold text-slate-900">Simulator Lintasan Pipa PVC 150 cm & Sensor MAX4466</h2>
+                            <span id="sim-tipe-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-lab-100 text-lab-800 font-semibold">linear_track</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500">Atur variabel bebas dan parameter kontrol untuk mengamati respon detektor dan mencatat data eksperimen</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="toggleLcdColor()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                            <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                            <span>Tema LCD</span>
+                        </button>
+                        <button onclick="recordCurrentSimulationData()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Catat Data ke Tabel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kanvas Visualisasi SVG Aparatus Adaptif -->
+                <div class="bg-gradient-to-b from-slate-900 to-slate-800 rounded-2xl p-4 sm:p-6 border border-slate-700 overflow-hidden">
+                    <div id="svg-apparatus-container" class="w-full flex items-center justify-center">
+                        <!-- Di-render dinamis berdasarkan konfigurasiSimulasi.tipeVisual -->
+                    </div>
+                </div>
+
+                <!-- Grid Kontrol Variabel & Layar Pembacaan LCD 16x2 I2C -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Kolom Kiri: Slider Variabel Bebas & Parameter Kontrol (7 kolom) -->
+                    <div class="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-5 space-y-5">
+                        <!-- Variabel Bebas Utama -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label id="sim-vb-label" class="text-sm font-bold text-slate-900">
+                                    Jarak Sensor (r)
+                                </label>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="stepFreeVariable(-1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 flex items-center justify-center transition cursor-pointer" title="Kurangi 1 langkah">&minus;</button>
+                                    <span id="sim-vb-value-badge" class="font-mono text-sm font-bold text-lab-800 bg-lab-100 px-3 py-1 rounded-lg min-w-[95px] text-center">
+                                        50 cm
+                                    </span>
+                                    <button onclick="stepFreeVariable(1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 flex items-center justify-center transition cursor-pointer" title="Tambah 1 langkah">+</button>
+                                </div>
+                            </div>
+                            <input type="range" id="sim-vb-slider" min="10" max="150" step="5" value="50" oninput="onSimulationInputChange()" class="w-full h-2.5 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-lab-600">
+                            <div class="flex justify-between text-[11px] font-mono text-slate-500">
+                                <span id="sim-vb-min">10 cm</span>
+                                <span id="sim-vb-mid">80 cm</span>
+                                <span id="sim-vb-max">150 cm</span>
+                            </div>
+                        </div>
+
+                        <!-- Parameter Kontrol Dinamis -->
+                        <div id="sim-params-container" class="space-y-4 pt-3 border-t border-slate-200"></div>
+
+                        <!-- Toggle Mode Fluktuasi Sensor Realistis -->
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+                            <div>
+                                <span class="text-xs sm:text-sm font-bold text-slate-800 block">Mode Fluktuasi Sensor Realistis</span>
+                                <span id="sim-noise-desc" class="text-xs text-slate-500">Mensimulasikan derau pembacaan ADC sensor MAX4466 di ruang lab</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="sim-noise-checkbox" checked onchange="onSimulationInputChange()" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-lab-600"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Display LCD 16x2 I2C & Kartu Output Variabel Terikat (5 kolom) -->
+                    <div class="lg:col-span-5 bg-slate-100 rounded-2xl border border-slate-200 p-5 flex flex-col items-center space-y-4">
+                        <div class="w-full flex items-center justify-between text-xs text-slate-500">
+                            <span class="font-bold uppercase tracking-wider">Pembacaan Detektor / LCD 16x2</span>
+                            <span class="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-slate-200">I2C 0x27</span>
+                        </div>
+
+                        <!-- Layar Karakter LCD 16x2 -->
+                        <div id="lcd-display-frame" class="lcd-16x2-blue w-full max-w-[330px] rounded-xl p-4 sm:p-5 select-none">
+                            <div id="lcd-row-1" class="text-base sm:text-lg font-bold whitespace-pre overflow-hidden">r = 50 cm       </div>
+                            <div id="lcd-row-2" class="text-base sm:text-lg font-bold whitespace-pre overflow-hidden mt-1.5">TI = 81.0 dB    </div>
+                        </div>
+
+                        <!-- Kartu Nilai Variabel Terikat Lengkap -->
+                        <div id="sim-outputs-cards" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Tengah: Lembar Data Pengamatan Otomatis -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5 print-clean">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Tabel Data Pengamatan Praktikum</h3>
+                        <p class="text-xs sm:text-sm text-slate-500">Perbandingan langsung antara nilai eksperimen/simulasi dengan perhitungan teoretis ideal</p>
+                    </div>
+                    <div class="no-print flex flex-wrap items-center gap-2">
+                        <button onclick="recordCurrentSimulationData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition cursor-pointer">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Catat Titik Ini</span>
+                        </button>
+                        <button onclick="clearObservationTable()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Hapus Semua</span>
+                        </button>
+                        <button onclick="exportObservationsCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-lab-700 hover:bg-lab-800 text-white text-xs font-semibold transition cursor-pointer">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Export CSV</span>
+                        </button>
+                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                            <span>Cetak Laporan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead id="obs-table-head" class="bg-slate-900 text-white"></thead>
+                        <tbody id="obs-table-body" class="divide-y divide-slate-200 font-mono text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Panel Bawah: Grafik Real-Time Teori vs Eksperimen -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 print-clean">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Grafik Analisis Real-Time: Kurva Teoretis vs Data Pengamatan</h3>
+                        <p class="text-xs text-slate-500">Garis putus-putus menunjukkan prediksi model teoretis, sedangkan titik solid adalah hasil pengamatan yang dicatat</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="chart-y-selector" class="text-xs font-semibold text-slate-600">Sumbu Y:</label>
+                        <select id="chart-y-selector" onchange="updateRealtimeChart()" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-lab-500"></select>
+                    </div>
+                </div>
+                <div class="relative h-72 sm:h-80 w-full">
+                    <canvas id="realtime-physics-chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 4: ANALISIS & ASISTEN AI                                        -->
+        <!-- =================================================================== -->
+        <section id="tab-4" class="tab-section hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Kolom Kiri: Pertanyaan Evaluasi & Evaluasi Data Otomatis AI (6 kolom) -->
+                <div class="lg:col-span-6 space-y-6">
+                    <!-- Daftar Pertanyaan Analisis -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="help-circle" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Pertanyaan Analisis & Pembahasan</h2>
+                                <p class="text-xs text-slate-500">Bahan kajian untuk laporan akhir praktikum Anda</p>
+                            </div>
+                        </div>
+                        <ol id="render-pertanyaan" class="list-decimal list-inside space-y-2.5 text-sm text-slate-700 leading-relaxed"></ol>
+                    </div>
+
+                    <!-- Evaluasi Data Praktikum dengan AI -->
+                    <div class="bg-gradient-to-br from-slate-900 to-lab-950 text-white rounded-2xl border border-lab-700/50 shadow-md p-6 space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-lab-500/20 border border-lab-400/30 text-lab-300 flex items-center justify-center shrink-0">
+                                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base sm:text-lg font-bold text-white">Evaluasi Data Praktikum dengan AI</h3>
+                                    <p class="text-xs text-slate-300">Kirim tabel data pengamatan Anda untuk analisis fisis & ketelitian otomatis</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="btn-evaluate-ai" onclick="evaluateObservationDataWithAI()" class="w-full inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 font-bold text-sm px-4 py-3 rounded-xl shadow transition cursor-pointer">
+                            <i data-lucide="cpu" class="w-4 h-4"></i>
+                            <span>Evaluasi Data Praktikum dengan AI</span>
+                        </button>
+
+                        <div id="ai-evaluation-result" class="hidden bg-slate-900/90 border border-slate-700 rounded-xl p-4 text-xs sm:text-sm text-slate-200 leading-relaxed space-y-2 max-h-96 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Asisten Lab AI Kontekstual (6 kolom) -->
+                <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[620px]">
+                    <!-- Header Chat -->
+                    <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-2xl">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-lab-700 text-white flex items-center justify-center">
+                                <i data-lucide="bot" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-bold text-slate-900">Asisten Laboratorium Fisika AI</h2>
+                                <p class="text-[11px] text-slate-500">Membimbing konsep, langkah kerja & kalibrasi sesuai panduan aktif</p>
+                            </div>
+                        </div>
+                        <button onclick="resetChatHistory()" class="text-xs text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-200/70 transition cursor-pointer">
+                            Reset Chat
+                        </button>
+                    </div>
+
+                    <!-- Area Pesan Chat -->
+                    <div id="chat-messages-box" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/40">
+                        <div class="flex items-start gap-2.5">
+                            <div class="w-7 h-7 rounded-lg bg-lab-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="bot" class="w-4 h-4"></i>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none px-4 py-3 text-xs sm:text-sm text-slate-700 shadow-sm max-w-[88%]">
+                                Halo! Saya asisten laboratorium virtual Anda. Silakan tanyakan konsep teori, cara kalibrasi alat, atau kendala pengambilan data pada modul praktikum yang sedang aktif. Saya akan membimbing Anda memahami konsepnya langkah demi langkah!
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pertanyaan Cepat -->
+                    <div class="px-4 py-2 border-t border-slate-100 bg-white flex gap-1.5 overflow-x-auto">
+                        <button onclick="sendQuickPrompt('Mengapa intensitas bunyi berkurang seperempat kali saat jarak digandakan?')" class="text-[11px] whitespace-nowrap px-2.5 py-1 rounded-full bg-lab-50 hover:bg-lab-100 text-lab-800 border border-lab-200 transition cursor-pointer">
+                            Konsep 1/r²?
+                        </button>
+                        <button onclick="sendQuickPrompt('Bagaimana cara meminimalkan kesalahan pengukuran karena pantulan ruangan?')" class="text-[11px] whitespace-nowrap px-2.5 py-1 rounded-full bg-lab-50 hover:bg-lab-100 text-lab-800 border border-lab-200 transition cursor-pointer">
+                            Tips kalibrasi alat?
+                        </button>
+                        <button onclick="sendQuickPrompt('Bantu saya memahami cara menganalisis grafik hasil pengamatan saya.')" class="text-[11px] whitespace-nowrap px-2.5 py-1 rounded-full bg-lab-50 hover:bg-lab-100 text-lab-800 border border-lab-200 transition cursor-pointer">
+                            Cara baca grafik?
+                        </button>
+                    </div>
+
+                    <!-- Form Input Chat -->
+                    <form onsubmit="handleChatSubmit(event)" class="p-3 border-t border-slate-200 bg-white rounded-b-2xl flex items-center gap-2">
+                        <input type="text" id="chat-user-input" placeholder="Tulis pertanyaan seputar praktikum ini..." class="flex-1 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-lab-500">
+                        <button type="submit" id="chat-send-btn" class="inline-flex items-center justify-center bg-lab-700 hover:bg-lab-800 text-white px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition cursor-pointer shrink-0">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="no-print bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Panduan Praktikum Fisika Interaktif Berbasis AI • Simulasi Adaptif Real-Time</span>
+            <span>Mendukung Dokumen .PDF, .DOCX, .TXT, dan .MD</span>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL UPLOAD & TEMPEL TEKS PANDUAN ==================== -->
+    <div id="upload-paste-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-lab-100 text-lab-700 flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Import Panduan Praktikum Baru</h3>
+                        <p class="text-xs text-slate-500">Unggah dokumen atau tempelkan teks modul praktikum untuk diadaptasi otomatis oleh Gemini AI</p>
+                    </div>
+                </div>
+                <button onclick="closeUploadPasteModal()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Area Drag & Drop File -->
+            <div id="modal-dropzone" onclick="document.getElementById('file-upload-input').click()" class="border-2 border-dashed border-slate-300 hover:border-lab-500 bg-slate-50 hover:bg-lab-50/40 rounded-2xl p-6 text-center cursor-pointer transition">
+                <i data-lucide="file-up" class="w-8 h-8 text-lab-600 mx-auto mb-2"></i>
+                <p class="text-sm font-bold text-slate-800">Pilih atau Seret File Panduan (.PDF, .DOCX, .TXT, .MD)</p>
+                <p class="text-xs text-slate-500 mt-1">Teks akan diekstrak secara lokal di browser lalu dianalisis oleh AI</p>
+            </div>
+
+            <div class="relative flex items-center py-1">
+                <div class="flex-grow border-t border-slate-200"></div>
+                <span class="flex-shrink mx-3 text-xs font-semibold text-slate-400 uppercase">Atau Tempel Teks Panduan</span>
+                <div class="flex-grow border-t border-slate-200"></div>
+            </div>
+
+            <textarea id="modal-paste-textarea" rows="7" placeholder="Tempelkan teks panduan praktikum di sini (misalnya: Praktikum Bandul Matematis, Hukum Ohm, Lensa Tipis, Kalor Jenis, dll.)..." class="w-full rounded-xl border border-slate-300 p-3.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-lab-500"></textarea>
+
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button onclick="closeUploadPasteModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                    Batal
+                </button>
+                <button onclick="submitPastedGuideText()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-lab-700 hover:bg-lab-800 text-white text-xs sm:text-sm font-semibold shadow transition cursor-pointer">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Proses dengan Gemini AI</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPT LOGIKA UTAMA ==================== -->
+    <script>
+        // Konfigurasi Worker PDF.js
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const apiKey = ""; // Disediakan otomatis oleh runtime environment
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        // ==================== MODUL DEFAULT: HUKUM KUADRAT TERBALIK ====================
+        const DEFAULT_MODULE = {
+            judul: "Praktikum Hukum Kuadrat Terbalik pada Intensitas Bunyi",
+            subjudul: "Investigasi perambatan gelombang bunyi sumber titik menggunakan lintasan pipa PVC 150 cm, Speaker M3 Metal, sensor MAX4466, ESP32, dan LCD 16x2 I2C.",
+            mataKuliah: "Laboratorium Fisika Gelombang & Akustik",
+            tujuanPraktikum: [
+                "Membuktikan hubungan berbanding terbalik antara intensitas bunyi (I) dengan kuadrat jarak (r²) dari sumber bunyi titik.",
+                "Mengukur perubahan taraf intensitas bunyi (TI dalam dB) terhadap variasi jarak pada lintasan pipa PVC 150 cm menggunakan sensor suara MAX4466 dan mikrokontroler ESP32.",
+                "Menganalisis kesesuaian kurva intensitas eksperimen terhadap model teoretis hukum kuadrat terbalik dan menentukan daya akustik efektif sumber."
+            ],
+            landasanTeori: {
+                penjelasan: [
+                    "Sebuah sumber bunyi titik yang bergetar secara isotropik di ruang bebas memancarkan energi gelombang bunyi ke segala arah secara seragam dalam bentuk muka gelombang sferis (bola). Jika daya akustik rata-rata sumber adalah P (Watt), maka pada jarak r dari pusat sumber, energi tersebut tersebar merata pada permukaan bola dengan luas A = 4πr².",
+                    "Akibatnya, intensitas gelombang bunyi I menurun secara kuadratik terhadap pertambahan jarak r dari sumber titik. Karena telinga manusia dan sensor akustik memiliki rentang dinamik logaritmik, tingkat kekuatan bunyi dinyatakan dalam besaran Taraf Intensitas (TI) dengan satuan desibel (dB) relatif terhadap intensitas ambang pendengaran I₀ = 10⁻¹² W/m²."
+                ],
+                rumus: [
+                    {
+                        nama: "Hukum Kuadrat Terbalik Intensitas Bunyi",
+                        latex: "I = \\frac{P}{4\\pi r^2}",
+                        keterangan: "I = intensitas bunyi (W/m²), P = daya akustik sumber titik (W), r = jarak detektor dari sumber (m)."
+                    },
+                    {
+                        nama: "Taraf Intensitas Bunyi (Skala Desibel)",
+                        latex: "TI = 10 \\log_{10}\\left(\\frac{I}{I_0}\\right)",
+                        keterangan: "TI = taraf intensitas bunyi (dB), I₀ = 10⁻¹² W/m² (intensitas ambang pendengaran standar)."
+                    },
+                    {
+                        nama: "Konversi Taraf Intensitas ke Intensitas Mutlak",
+                        latex: "I = I_0 \\cdot 10^{(TI / 10)}",
+                        keterangan: "Digunakan untuk mengonversi pembacaan layar LCD 16x2 (dB) menjadi intensitas fisik (W/m²)."
+                    }
+                ]
+            },
+            alatDanBahan: [
+                {
+                    nama: "Lintasan Pipa PVC Berskala 150 cm",
+                    spesifikasi: "Rel mekanis panjang 1,5 m dengan pita ukur milimeter/sentimeter",
+                    fungsi: "Menjaga posisi membran speaker dan kapsul mikrofon tetap sejajar pada satu sumbu akustik (on-axis)."
+                },
+                {
+                    nama: "Speaker Bluetooth M3 Metal",
+                    spesifikasi: "Driver ringkas berdimensi kecil, frekuensi nada murni 1000 Hz",
+                    fungsi: "Berperan sebagai pendekatan sumber bunyi titik isotropik dengan daya pancar konstan."
+                },
+                {
+                    nama: "Sensor Suara MAX4466",
+                    spesifikasi: "Mikrofon elektret kondensor dengan penguat op-amp low-noise (gain adjustable)",
+                    fungsi: "Mendeteksi variasi tekanan gelombang bunyi dan mengubahnya menjadi sinyal tegangan analog."
+                },
+                {
+                    nama: "Mikrokontroler ESP32 DevKit",
+                    spesifikasi: "ADC 12-bit (GPIO 34), antarmuka I2C (SDA GPIO 21, SCL GPIO 22)",
+                    fungsi: "Melakukan pencuplikan sinyal analog RMS dari MAX4466 dan mengonversinya menjadi nilai dB."
+                },
+                {
+                    nama: "Display LCD 16x2 I2C",
+                    spesifikasi: "Modul layar karakter 16 kolom × 2 baris dengan adaptor PCF8574 (0x27)",
+                    fungsi: "Menampilkan nilai jarak pengukuran dan taraf intensitas bunyi (dB) secara real-time."
+                }
+            ],
+            prosedurKerja: [
+                {
+                    langkah: "Letakkan lintasan pipa PVC berskala 150 cm di atas meja laboratorium yang berjarak minimal 1 meter dari dinding pemantul untuk mengurangi efek gaung.",
+                    catatan: "Pastikan permukaan lintasan datar dan tidak bergetar."
+                },
+                {
+                    langkah: "Tempatkan Speaker Bluetooth M3 Metal tepat pada titik acuan 0 cm dan posisikan kereta sensor suara MAX4466 yang terhubung ke ESP32 dan LCD 16x2 I2C pada rel pipa PVC.",
+                    catatan: "Sejajarkan tinggi pusat membran speaker dengan kapsul mikrofon MAX4466."
+                },
+                {
+                    langkah: "Nyalakan rangkaian ESP32 dan pastikan LCD 16x2 I2C menampilkan pembacaan taraf intensitas awal dengan stabil.",
+                    catatan: "Catat nilai kebisingan latar (background noise) sebelum speaker dibunyikan."
+                },
+                {
+                    langkah: "Putar sinyal nada murni (pure tone) frekuensi konstan 1000 Hz pada Speaker M3 Metal dengan tingkat volume yang dijaga tetap selama seluruh percobaan.",
+                    catatan: "Hindari mengubah volume perangkat sumber di tengah pengambilan data."
+                },
+                {
+                    langkah: "Geser kereta sensor MAX4466 pada jarak awal r = 10 cm, tunggu sekitar 3 detik hingga angka pada LCD 16x2 stabil, lalu catat hasilnya ke dalam tabel pengamatan.",
+                    catatan: "Jangan menghalangi jalur antara speaker dan mikrofon dengan tangan atau tubuh."
+                },
+                {
+                    langkah: "Ulangi pengambilan data untuk variasi jarak 20 cm, 30 cm, 40 cm, 50 cm, 60 cm, 80 cm, 100 cm, 120 cm, hingga 150 cm.",
+                    catatan: "Lakukan pengukuran berulang jika terjadi fluktuasi suara lingkungan."
+                }
+            ],
+            konfigurasiSimulasi: {
+                tipeVisual: "linear_track",
+                labelSumber: "Speaker M3 Metal (0 cm)",
+                labelDetektor: "Sensor MAX4466 + ESP32",
+                labelLintasan: "Lintasan Pipa PVC Berskala 150 cm",
+                judulDisplay: "Simulator Lintasan Pipa PVC 150 cm & Sensor MAX4466",
+                variabelBebas: {
+                    nama: "Jarak Sensor",
+                    simbol: "r",
+                    satuan: "cm",
+                    min: 10,
+                    max: 150,
+                    step: 5,
+                    defaultVal: 50
+                },
+                parameterKontrol: [
+                    {
+                        nama: "Daya Akustik Sumber",
+                        simbol: "P",
+                        satuan: "mW",
+                        min: 1,
+                        max: 20,
+                        step: 0.5,
+                        defaultVal: 4.0
+                    },
+                    {
+                        nama: "Frekuensi Nada Murni",
+                        simbol: "f",
+                        satuan: "Hz",
+                        min: 250,
+                        max: 4000,
+                        step: 250,
+                        defaultVal: 1000
+                    }
+                ],
+                variabelTerikat: [
+                    {
+                        nama: "Intensitas Bunyi",
+                        simbol: "I",
+                        satuan: "W/m²",
+                        ekspresiMathJs: "(P * 0.001) / (4 * pi * (r / 100)^2)",
+                        presisi: 6
+                    },
+                    {
+                        nama: "Taraf Intensitas",
+                        simbol: "TI",
+                        satuan: "dB",
+                        ekspresiMathJs: "10 * log10(((P * 0.001) / (4 * pi * (r / 100)^2)) / 1e-12)",
+                        presisi: 1
+                    },
+                    {
+                        nama: "Konstanta I·r²",
+                        simbol: "Ir2",
+                        satuan: "W",
+                        ekspresiMathJs: "((P * 0.001) / (4 * pi * (r / 100)^2)) * ((r / 100)^2)",
+                        presisi: 6
+                    }
+                ],
+                derauSensor: 0.35
+            },
+            pertanyaanAnalisis: [
+                "Berdasarkan grafik hasil pengamatan, bagaimana perubahan nilai Intensitas Bunyi (I) dan Taraf Intensitas (TI) ketika jarak sensor dari sumber digandakan (misalnya dari 20 cm menjadi 40 cm, dan dari 40 cm menjadi 80 cm)?",
+                "Bandingkan nilai eksperimen/simulasi dengan kurva teoretis hukum kuadrat terbalik. Faktor fisis apa saja yang dapat menyebabkan penyimpangan pada jarak sangat dekat (< 15 cm) maupun jarak jauh (> 120 cm)?",
+                "Hitung estimasi daya akustik sumber bunyi (P = 4π · I · r²) dari data pengamatan Anda dan evaluasi tingkat ketelitian sistem sensor MAX4466 + ESP32!"
+            ]
+        };
+
+        // ==================== STATE APLIKASI ====================
+        let activeModule = JSON.parse(JSON.stringify(DEFAULT_MODULE));
+        let rawExtractedDocumentText = "";
+        let checkedProcedureMap = {};
+        let simulationState = {
+            freeVarVal: 50,
+            params: {},
+            noiseEnabled: true,
+            lcdThemeBlue: true
+        };
+        let observationRecords = [];
+        let realtimeChartInstance = null;
+        let chatConversation = [];
+
+        // ==================== INISIALISASI ====================
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            setupDragAndDrop();
+            document.getElementById("file-upload-input").addEventListener("change", handleFileSelect);
+            loadModuleIntoApp(DEFAULT_MODULE, true);
+        });
+
+        function setupDragAndDrop() {
+            const dropZones = [
+                document.getElementById("header-dropzone"),
+                document.getElementById("modal-dropzone")
+            ];
+            dropZones.forEach(zone => {
+                if (!zone) return;
+                zone.addEventListener("dragover", e => {
+                    e.preventDefault();
+                    zone.classList.add("border-lab-400", "bg-lab-900/40");
+                });
+                zone.addEventListener("dragleave", () => {
+                    zone.classList.remove("border-lab-400", "bg-lab-900/40");
+                });
+                zone.addEventListener("drop", e => {
+                    e.preventDefault();
+                    zone.classList.remove("border-lab-400", "bg-lab-900/40");
+                    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        processUploadedFile(e.dataTransfer.files[0]);
+                    }
+                });
+            });
+        }
+
+        // ==================== NAVIGASI TAB & MODAL ====================
+        function switchTab(tabId) {
+            document.querySelectorAll(".tab-section").forEach(sec => sec.classList.add("hidden"));
+            document.getElementById(tabId).classList.remove("hidden");
+
+            document.querySelectorAll(".tab-nav-btn").forEach(btn => {
+                btn.classList.remove("bg-lab-700", "text-white", "shadow-sm");
+                btn.classList.add("text-slate-600", "hover:bg-slate-100");
+            });
+
+            const activeBtn = document.getElementById("nav-" + tabId);
+            activeBtn.classList.remove("text-slate-600", "hover:bg-slate-100");
+            activeBtn.classList.add("bg-lab-700", "text-white", "shadow-sm");
+
+            if (tabId === "tab-3" && realtimeChartInstance) {
+                setTimeout(() => realtimeChartInstance.resize(), 50);
+            }
+        }
+
+        function openUploadPasteModal() {
+            document.getElementById("upload-paste-modal").classList.remove("hidden");
+        }
+
+        function closeUploadPasteModal() {
+            document.getElementById("upload-paste-modal").classList.add("hidden");
+        }
+
+        function showProgressBanner(title, sub, isLoading = true) {
+            const banner = document.getElementById("ai-progress-banner");
+            const spinner = document.getElementById("ai-progress-spinner");
+            document.getElementById("ai-progress-title").textContent = title;
+            document.getElementById("ai-progress-sub").textContent = sub;
+            spinner.style.display = isLoading ? "block" : "none";
+            banner.classList.remove("hidden");
+        }
+
+        function hideProgressBanner() {
+            document.getElementById("ai-progress-banner").classList.add("hidden");
+        }
+
+        // ==================== PIPELINE EKSTRAKSI FILE (.PDF/.DOCX/.TXT/.MD) ====================
+        function handleFileSelect(e) {
+            if (e.target.files && e.target.files[0]) {
+                processUploadedFile(e.target.files[0]);
+                e.target.value = "";
+            }
+        }
+
+        async function processUploadedFile(file) {
+            closeUploadPasteModal();
+            const name = file.name.toLowerCase();
+            showProgressBanner(
+                `Membaca dokumen "${file.name}"...`,
+                "Mengekstrak struktur teks dari file panduan praktikum di browser..."
+            );
+
+            try {
+                let text = "";
+                if (name.endsWith(".pdf")) {
+                    const buf = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                    const pages = [];
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const content = await page.getTextContent();
+                        pages.push(content.items.map(it => it.str).join(" "));
+                    }
+                    text = pages.join("\n\n");
+                } else if (name.endsWith(".docx")) {
+                    const buf = await file.arrayBuffer();
+                    const res = await mammoth.extractRawText({ arrayBuffer: buf });
+                    text = res.value;
+                } else if (name.endsWith(".txt") || name.endsWith(".md")) {
+                    text = await file.text();
+                } else {
+                    showProgressBanner("Format file tidak didukung", "Gunakan file .PDF, .DOCX, .TXT, atau .MD.", false);
+                    return;
+                }
+
+                if (!text || text.trim().length < 25) {
+                    showProgressBanner("Teks dokumen kosong atau tidak terbaca", "Pastikan file PDF bukan berupa gambar hasil scan tanpa lapisan teks.", false);
+                    return;
+                }
+
+                rawExtractedDocumentText = text;
+                await adaptGuideWithGeminiAI(text, file.name);
+            } catch (err) {
+                console.error(err);
+                showProgressBanner("Gagal membaca file dokumen", err.message, false);
+            }
+        }
+
+        async function submitPastedGuideText() {
+            const text = document.getElementById("modal-paste-textarea").value;
+            if (!text || text.trim().length < 25) {
+                showProgressBanner("Teks terlalu pendek", "Tempelkan teks panduan praktikum yang lebih lengkap.", false);
+                return;
+            }
+            closeUploadPasteModal();
+            rawExtractedDocumentText = text;
+            await adaptGuideWithGeminiAI(text, "Teks Panduan Tempelan");
+        }
+
+        // ==================== INTEGRASI GEMINI API (SCHEMA JSON TERSTRUKTUR) ====================
+        async function fetchGeminiWithBackoff(url, payload, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        const errBody = await response.text();
+                        throw new Error(`HTTP ${response.status}: ${errBody}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function adaptGuideWithGeminiAI(documentText, sourceLabel) {
+            showProgressBanner(
+                "AI sedang menyusun ulang simulasi & panduan...",
+                "Menganalisis tujuan, persamaan LaTeX, alat ukur, variabel bebas, serta rumus dinamis..."
+            );
+
+            const truncatedText = documentText.slice(0, 28000);
+
+            const systemPrompt = `Anda adalah arsitek laboratorium fisika virtual dan pakar instrumen eksperimen berbahasa Indonesia.
+Tugas Anda adalah menganalisis teks panduan praktikum yang diberikan pengguna dan mengubahnya menjadi konfigurasi JSON terstruktur agar website dapat otomatis menyesuaikan seluruh materi, rumus LaTeX, daftar alat, prosedur, dan simulasi interaktifnya.
+
+ATURAN PENTING UNTUK 'konfigurasiSimulasi':
+1. Pilih 'tipeVisual' paling relevan:
+   - 'linear_track': untuk lintasan rel/pipa/bangku optik/intensitas bunyi/gerak lurus.
+   - 'oscillation': untuk bandul matematis, pegas, getaran harmonik, gelombang tali.
+   - 'circuit_sensor': untuk rangkaian listrik, hukum Ohm, sensor mikrokontroler/elektronika.
+   - 'thermal': untuk suhu, kalor, pemuaian, perpindahan panas.
+   - 'general_lab': untuk eksperimen fisika umum lainnya.
+2. 'variabelBebas.simbol' dan 'parameterKontrol[].simbol' HARUS berupa nama variabel valid JavaScript/Math.js (hanya huruf ASCII tanpa spasi atau simbol Yunani, contoh: 'r', 'L', 'm', 'V', 'R', 'T', 'f', 'P', 'x', 'theta').
+3. 'variabelTerikat[].ekspresiMathJs' HARUS berupa ekspresi matematika valid yang dapat langsung dievaluasi oleh library math.js menggunakan simbol dari 'variabelBebas' dan 'parameterKontrol' (misal: '(P * 0.001) / (4 * pi * (r/100)^2)' atau '2 * pi * sqrt(L / g)' atau 'V / R'). Gunakan fungsi standar math.js seperti sqrt(), sin(), cos(), log10(), exp(), pi. Pastikan tidak terjadi pembagian dengan nol pada rentang min..max!`;
+
+            const responseSchema = {
+                type: "OBJECT",
+                properties: {
+                    judul: { type: "STRING" },
+                    subjudul: { type: "STRING" },
+                    mataKuliah: { type: "STRING" },
+                    tujuanPraktikum: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                    },
+                    landasanTeori: {
+                        type: "OBJECT",
+                        properties: {
+                            penjelasan: {
+                                type: "ARRAY",
+                                items: { type: "STRING" }
+                            },
+                            rumus: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        nama: { type: "STRING" },
+                                        latex: { type: "STRING" },
+                                        keterangan: { type: "STRING" }
+                                    },
+                                    required: ["nama", "latex", "keterangan"]
+                                }
+                            }
+                        },
+                        required: ["penjelasan", "rumus"]
+                    },
+                    alatDanBahan: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                nama: { type: "STRING" },
+                                spesifikasi: { type: "STRING" },
+                                fungsi: { type: "STRING" }
+                            },
+                            required: ["nama", "spesifikasi", "fungsi"]
+                        }
+                    },
+                    prosedurKerja: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                langkah: { type: "STRING" },
+                                catatan: { type: "STRING" }
+                            },
+                            required: ["langkah", "catatan"]
+                        }
+                    },
+                    konfigurasiSimulasi: {
+                        type: "OBJECT",
+                        properties: {
+                            tipeVisual: {
+                                type: "STRING",
+                                enum: ["linear_track", "oscillation", "circuit_sensor", "thermal", "general_lab"]
+                            },
+                            labelSumber: { type: "STRING" },
+                            labelDetektor: { type: "STRING" },
+                            labelLintasan: { type: "STRING" },
+                            judulDisplay: { type: "STRING" },
+                            variabelBebas: {
+                                type: "OBJECT",
+                                properties: {
+                                    nama: { type: "STRING" },
+                                    simbol: { type: "STRING" },
+                                    satuan: { type: "STRING" },
+                                    min: { type: "NUMBER" },
+                                    max: { type: "NUMBER" },
+                                    step: { type: "NUMBER" },
+                                    defaultVal: { type: "NUMBER" }
+                                },
+                                required: ["nama", "simbol", "satuan", "min", "max", "step", "defaultVal"]
+                            },
+                            parameterKontrol: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        nama: { type: "STRING" },
+                                        simbol: { type: "STRING" },
+                                        satuan: { type: "STRING" },
+                                        min: { type: "NUMBER" },
+                                        max: { type: "NUMBER" },
+                                        step: { type: "NUMBER" },
+                                        defaultVal: { type: "NUMBER" }
+                                    },
+                                    required: ["nama", "simbol", "satuan", "min", "max", "step", "defaultVal"]
+                                }
+                            },
+                            variabelTerikat: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        nama: { type: "STRING" },
+                                        simbol: { type: "STRING" },
+                                        satuan: { type: "STRING" },
+                                        ekspresiMathJs: { type: "STRING" },
+                                        presisi: { type: "INTEGER" }
+                                    },
+                                    required: ["nama", "simbol", "satuan", "ekspresiMathJs", "presisi"]
+                                }
+                            },
+                            derauSensor: { type: "NUMBER" }
+                        },
+                        required: [
+                            "tipeVisual", "labelSumber", "labelDetektor", "labelLintasan",
+                            "judulDisplay", "variabelBebas", "parameterKontrol", "variabelTerikat", "derauSensor"
+                        ]
+                    },
+                    pertanyaanAnalisis: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                    }
+                },
+                required: [
+                    "judul", "subjudul", "mataKuliah", "tujuanPraktikum",
+                    "landasanTeori", "alatDanBahan", "prosedurKerja",
+                    "konfigurasiSimulasi", "pertanyaanAnalisis"
+                ]
+            };
+
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [
+                            {
+                                text: `Analisis dokumen panduan praktikum berikut dan hasilkan konfigurasi JSON lengkap sesuai skema:\n\n---\n${truncatedText}\n---`
+                            }
+                        ]
+                    }
+                ],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: responseSchema
+                }
+            };
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+                const result = await fetchGeminiWithBackoff(apiUrl, payload);
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!rawJsonText) {
+                    throw new Error("Respons AI tidak mengandung data JSON yang valid.");
+                }
+
+                const parsedModule = JSON.parse(rawJsonText);
+                sanitizeSimulationConfig(parsedModule);
+                loadModuleIntoApp(parsedModule, false, sourceLabel);
+
+                showProgressBanner(
+                    "Siap digunakan!",
+                    `Seluruh materi, rumus, alat, dan simulator interaktif telah berhasil diadaptasi dari "${sourceLabel}".`,
+                    false
+                );
+            } catch (err) {
+                console.error("AI Adaptation Error:", err);
+                showProgressBanner(
+                    "Terjadi kendala saat analisis AI",
+                    `Detail: ${err.message}. Anda dapat mencoba ulang atau memeriksa koneksi.`,
+                    false
+                );
+            }
+        }
+
+        function sanitizeSimulationConfig(mod) {
+            const sim = mod.konfigurasiSimulasi;
+            if (!sim || !sim.variabelBebas) return;
+
+            // Pastikan simbol variabel valid sebagai identifier
+            sim.variabelBebas.simbol = (sim.variabelBebas.simbol || "x").replace(/[^a-zA-Z0-9_]/g, "") || "x";
+            if (sim.variabelBebas.step <= 0) sim.variabelBebas.step = 1;
+            if (sim.variabelBebas.max <= sim.variabelBebas.min) sim.variabelBebas.max = sim.variabelBebas.min + 10;
+
+            (sim.parameterKontrol || []).forEach((p, i) => {
+                p.simbol = (p.simbol || `p${i + 1}`).replace(/[^a-zA-Z0-9_]/g, "") || `p${i + 1}`;
+                if (p.step <= 0) p.step = 1;
+                if (p.max <= p.min) p.max = p.min + 10;
+            });
+
+            // Uji ekspresi math.js; jika ada yang error beri fallback aman
+            const testScope = { [sim.variabelBebas.simbol]: sim.variabelBebas.defaultVal };
+            (sim.parameterKontrol || []).forEach(p => {
+                testScope[p.simbol] = p.defaultVal;
+            });
+
+            (sim.variabelTerikat || []).forEach(out => {
+                try {
+                    const val = math.evaluate(out.ekspresiMathJs, { ...testScope });
+                    if (typeof val !== "number" || !isFinite(val)) {
+                        out.ekspresiMathJs = `${sim.variabelBebas.simbol} * 1.0`;
+                    }
+                } catch (e) {
+                    out.ekspresiMathJs = `${sim.variabelBebas.simbol} * 1.0`;
+                }
+            });
+        }
+
+        function resetToDefaultModule() {
+            rawExtractedDocumentText = "";
+            loadModuleIntoApp(DEFAULT_MODULE, true);
+            showProgressBanner(
+                "Reset Berhasil",
+                "Aplikasi dikembalikan ke Modul Default: Praktikum Hukum Kuadrat Terbalik pada Intensitas Bunyi.",
+                false
+            );
+        }
+
+        // ==================== RENDERING MODUL KE SELURUH ANTARMUKA ====================
+        function loadModuleIntoApp(moduleData, isDefault = true, sourceName = "") {
+            activeModule = JSON.parse(JSON.stringify(moduleData));
+            checkedProcedureMap = {};
+            observationRecords = [];
+
+            // Header
+            document.getElementById("header-judul").textContent = activeModule.judul;
+            document.getElementById("header-subjudul").textContent = activeModule.subjudul;
+            document.querySelector("#badge-matkul span").textContent = activeModule.mataKuliah || "Laboratorium Fisika";
+
+            const statusBadge = document.getElementById("badge-ai-status");
+            if (isDefault) {
+                statusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-medium";
+                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Modul Default: Hukum Kuadrat Terbalik</span>`;
+            } else {
+                statusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs font-medium";
+                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span><span>Diadaptasi AI: ${sourceName.slice(0, 28)}</span>`;
+            }
+
+            // Tab 1: Tujuan, Teori, Rumus, Alat
+            renderTab1Content();
+
+            // Tab 2: Prosedur Interaktif
+            renderTab2Prosedur();
+
+            // Tab 3: Konfigurasi Simulasi Dinamis, Tabel & Grafik
+            initDynamicSimulation();
+
+            // Tab 4: Pertanyaan Analisis & Reset Evaluasi
+            renderTab4Analisis();
+
+            lucide.createIcons();
+        }
+
+        function renderTab1Content() {
+            // Tujuan
+            const tujuanEl = document.getElementById("render-tujuan");
+            tujuanEl.innerHTML = (activeModule.tujuanPraktikum || []).map((item, idx) => `
+                <li class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-lg bg-lab-100 text-lab-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span>${escapeHtml(item)}</span>
+                </li>
+            `).join("");
+
+            // Landasan Teori
+            const teoriEl = document.getElementById("render-teori");
+            const paragraphs = activeModule.landasanTeori?.penjelasan || [];
+            teoriEl.innerHTML = paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join("");
+
+            // Rumus LaTeX
+            const rumusEl = document.getElementById("render-rumus");
+            const rumusList = activeModule.landasanTeori?.rumus || [];
+            rumusEl.innerHTML = rumusList.map(r => `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-lab-700 block">${escapeHtml(r.nama)}</span>
+                    <div class="katex-formula-box bg-white border border-slate-200 rounded-lg py-2.5 px-3 text-center overflow-x-auto text-slate-900" data-latex="${escapeAttr(r.latex)}"></div>
+                    <p class="text-xs text-slate-600">${escapeHtml(r.keterangan)}</p>
+                </div>
+            `).join("");
+
+            // Render semua LaTeX dengan KaTeX
+            document.querySelectorAll(".katex-formula-box").forEach(el => {
+                const tex = el.getAttribute("data-latex");
+                try {
+                    katex.render(tex, el, { displayMode: true, throwOnError: false });
+                } catch (e) {
+                    el.textContent = tex;
+                }
+            });
+
+            // Alat & Bahan
+            const alatList = activeModule.alatDanBahan || [];
+            document.getElementById("render-alat-count").textContent = `${alatList.length} Perangkat Utama`;
+            const alatEl = document.getElementById("render-alat");
+            alatEl.innerHTML = alatList.map((alat, idx) => `
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-lab-300 hover:shadow-sm transition p-4 flex flex-col justify-between space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono text-[11px] font-bold">ALAT ${String(idx + 1).padStart(2, "0")}</span>
+                            <span class="text-[11px] font-semibold text-lab-700 truncate">${escapeHtml(alat.spesifikasi)}</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(alat.nama)}</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed border-t border-slate-200/70 pt-2.5">${escapeHtml(alat.fungsi)}</p>
+                </div>
+            `).join("");
+        }
+
+        function renderTab2Prosedur() {
+            const list = activeModule.prosedurKerja || [];
+            const container = document.getElementById("render-prosedur");
+            container.innerHTML = list.map((step, idx) => {
+                const checked = !!checkedProcedureMap[idx];
+                return `
+                    <label class="flex items-start gap-3.5 p-4 rounded-xl border ${checked ? "bg-teal-50/60 border-teal-300" : "bg-slate-50 border-slate-200 hover:bg-white"} cursor-pointer transition select-none">
+                        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleProsedurStep(${idx})" class="mt-1 w-4 h-4 rounded text-teal-600 focus:ring-teal-500 cursor-pointer">
+                        <div class="space-y-1.5 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-white">LANGKAH ${idx + 1}</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-medium ${checked ? "line-through text-slate-400" : "text-slate-800"}">${escapeHtml(step.langkah)}</p>
+                            ${step.catatan ? `<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 inline-block"><strong>Catatan Ketelitian:</strong> ${escapeHtml(step.catatan)}</p>` : ""}
+                        </div>
+                    </label>
+                `;
+            }).join("");
+
+            const total = list.length || 1;
+            const done = Object.values(checkedProcedureMap).filter(Boolean).length;
+            const pct = Math.round((done / total) * 100);
+            document.getElementById("prosedur-progress-fill").style.width = `${pct}%`;
+            document.getElementById("prosedur-progress-label").textContent = `${pct}% (${done}/${total})`;
+        }
+
+        function toggleProsedurStep(idx) {
+            checkedProcedureMap[idx] = !checkedProcedureMap[idx];
+            renderTab2Prosedur();
+        }
+
+        function renderTab4Analisis() {
+            const qList = activeModule.pertanyaanAnalisis || [];
+            document.getElementById("render-pertanyaan").innerHTML = qList.map(q => `<li>${escapeHtml(q)}</li>`).join("");
+            document.getElementById("ai-evaluation-result").classList.add("hidden");
+            document.getElementById("ai-evaluation-result").innerHTML = "";
+        }
+
+        // ==================== ENGINE SIMULASI DINAMIS ADAPTIF ====================
+        function initDynamicSimulation() {
+            const sim = activeModule.konfigurasiSimulasi;
+            const vb = sim.variabelBebas;
+
+            simulationState.freeVarVal = vb.defaultVal;
+            simulationState.params = {};
+            (sim.parameterKontrol || []).forEach(p => {
+                simulationState.params[p.simbol] = p.defaultVal;
+            });
+
+            document.getElementById("sim-judul-display").textContent = sim.judulDisplay || "Simulator Eksperimen Virtual";
+            document.getElementById("sim-tipe-badge").textContent = sim.tipeVisual || "general_lab";
+
+            // Konfigurasi Slider Variabel Bebas
+            const slider = document.getElementById("sim-vb-slider");
+            slider.min = vb.min;
+            slider.max = vb.max;
+            slider.step = vb.step;
+            slider.value = vb.defaultVal;
+
+            document.getElementById("sim-vb-label").textContent = `${vb.nama} (${vb.simbol})`;
+            document.getElementById("sim-vb-min").textContent = `${vb.min} ${vb.satuan}`;
+            document.getElementById("sim-vb-mid").textContent = `${((vb.min + vb.max) / 2).toFixed(1).replace(/\.0$/, "")} ${vb.satuan}`;
+            document.getElementById("sim-vb-max").textContent = `${vb.max} ${vb.satuan}`;
+
+            // Render Parameter Kontrol Tambahan
+            const paramsContainer = document.getElementById("sim-params-container");
+            const paramList = sim.parameterKontrol || [];
+            if (paramList.length === 0) {
+                paramsContainer.innerHTML = `<p class="text-xs text-slate-500 italic">Tidak ada parameter kontrol tambahan pada eksperimen ini.</p>`;
+            } else {
+                paramsContainer.innerHTML = paramList.map((p, idx) => `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs sm:text-sm font-semibold text-slate-800">${escapeHtml(p.nama)} (${escapeHtml(p.simbol)})</label>
+                            <span id="param-badge-${idx}" class="font-mono text-xs font-bold text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded-lg">${p.defaultVal} ${escapeHtml(p.satuan)}</span>
+                        </div>
+                        <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.defaultVal}" oninput="onParamSliderChange(${idx}, '${p.simbol}', '${escapeAttr(p.satuan)}', this.value)" class="w-full h-2 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-teal-600">
+                    </div>
+                `).join("");
+            }
+
+            // Render SVG Aparatus Visual sesuai tipeVisual
+            renderSvgApparatus(sim);
+
+            // Siapkan Selector Grafik Sumbu Y
+            const ySelect = document.getElementById("chart-y-selector");
+            ySelect.innerHTML = (sim.variabelTerikat || []).map((vt, idx) => `
+                <option value="${idx}">${escapeHtml(vt.nama)} (${escapeHtml(vt.simbol)} [${escapeHtml(vt.satuan)}])</option>
+            `).join("");
+
+            // Render Header Tabel Pengamatan & Inisialisasi Grafik
+            renderObservationTable();
+            initRealtimeChart();
+            onSimulationInputChange();
+        }
+
+        function onParamSliderChange(idx, symbol, unit, rawVal) {
+            const val = parseFloat(rawVal);
+            simulationState.params[symbol] = val;
+            document.getElementById(`param-badge-${idx}`).textContent = `${val} ${unit}`;
+            onSimulationInputChange();
+        }
+
+        function stepFreeVariable(direction) {
+            const vb = activeModule.konfigurasiSimulasi.variabelBebas;
+            const slider = document.getElementById("sim-vb-slider");
+            let nextVal = parseFloat(slider.value) + direction * vb.step;
+            nextVal = Math.max(vb.min, Math.min(vb.max, Number(nextVal.toFixed(4))));
+            slider.value = nextVal;
+            onSimulationInputChange();
+        }
+
+        function toggleLcdColor() {
+            simulationState.lcdThemeBlue = !simulationState.lcdThemeBlue;
+            const lcd = document.getElementById("lcd-display-frame");
+            if (simulationState.lcdThemeBlue) {
+                lcd.classList.remove("lcd-16x2-green");
+                lcd.classList.add("lcd-16x2-blue");
+            } else {
+                lcd.classList.remove("lcd-16x2-blue");
+                lcd.classList.add("lcd-16x2-green");
+            }
+        }
+
+        function evaluatePhysicsOutputs(freeVarValue, withNoise) {
+            const sim = activeModule.konfigurasiSimulasi;
+            const vb = sim.variabelBebas;
+            const scope = {
+                [vb.simbol]: freeVarValue,
+                ...simulationState.params
+            };
+
+            const results = (sim.variabelTerikat || []).map(vt => {
+                let idealVal = 0;
+                try {
+                    idealVal = Number(math.evaluate(vt.ekspresiMathJs, { ...scope }));
+                    if (!isFinite(idealVal)) idealVal = 0;
+                } catch (e) {
+                    idealVal = 0;
+                }
+
+                let measuredVal = idealVal;
+                if (withNoise && sim.derauSensor > 0) {
+                    // Fluktuasi realistis skala sensor
+                    const scale = Math.abs(idealVal) < 0.01 ? Math.abs(idealVal) * 0.03 : sim.derauSensor;
+                    const jitter = (Math.random() - 0.5) * 2 * scale;
+                    measuredVal = idealVal + jitter;
+                }
+
+                return {
+                    nama: vt.nama,
+                    simbol: vt.simbol,
+                    satuan: vt.satuan,
+                    presisi: vt.presisi ?? 2,
+                    ideal: idealVal,
+                    measured: measuredVal
+                };
+            });
+
+            return results;
+        }
+
+        function formatSmartNumber(num, precision) {
+            if (!isFinite(num)) return "0";
+            if (num === 0) return "0";
+            const abs = Math.abs(num);
+            if (abs < 0.001 || abs >= 100000) {
+                return num.toExponential(Math.min(4, Math.max(2, precision)));
+            }
+            return num.toFixed(precision);
+        }
+
+        function onSimulationInputChange() {
+            const sim = activeModule.konfigurasiSimulasi;
+            const vb = sim.variabelBebas;
+            const freeVal = parseFloat(document.getElementById("sim-vb-slider").value);
+            const withNoise = document.getElementById("sim-noise-checkbox").checked;
+
+            simulationState.freeVarVal = freeVal;
+            simulationState.noiseEnabled = withNoise;
+
+            document.getElementById("sim-vb-value-badge").textContent = `${freeVal} ${vb.satuan}`;
+
+            const outputs = evaluatePhysicsOutputs(freeVal, withNoise);
+            window.latestSimSnapshot = {
+                freeVarVal: freeVal,
+                outputs: outputs
+            };
+
+            // Update Layar LCD 16x2
+            const line1 = `${vb.simbol} = ${freeVal} ${vb.satuan}`.slice(0, 16).padEnd(16, " ");
+            const primaryOut = outputs[1] || outputs[0];
+            const line2 = primaryOut
+                ? `${primaryOut.simbol} = ${formatSmartNumber(primaryOut.measured, primaryOut.presisi)} ${primaryOut.satuan}`.slice(0, 16).padEnd(16, " ")
+                : "READY           ";
+
+            document.getElementById("lcd-row-1").textContent = line1;
+            document.getElementById("lcd-row-2").textContent = line2;
+
+            // Update Kartu Semua Variabel Terikat
+            const cardsContainer = document.getElementById("sim-outputs-cards");
+            cardsContainer.innerHTML = outputs.map(out => `
+                <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-xs">
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                        <span class="truncate font-medium">${escapeHtml(out.nama)}</span>
+                        <span class="font-mono font-bold text-lab-700">${escapeHtml(out.simbol)}</span>
+                    </div>
+                    <div class="mt-1 font-mono text-sm sm:text-base font-bold text-slate-900">
+                        ${formatSmartNumber(out.measured, out.presisi)} <span class="text-xs font-normal text-slate-500">${escapeHtml(out.satuan)}</span>
+                    </div>
+                    <div class="text-[10px] font-mono text-slate-400 mt-0.5">
+                        Teori: ${formatSmartNumber(out.ideal, out.presisi)}
+                    </div>
+                </div>
+            `).join("");
+
+            // Update Animasi Posisi / Parameter pada SVG Aparatus
+            updateSvgDynamicElements(sim, freeVal);
+
+            // Update Titik Aktif pada Grafik
+            updateRealtimeChart();
+        }
+
+        // ==================== RENDER & UPDATE SVG APARATUS DINAMIS ====================
+        function renderSvgApparatus(sim) {
+            const container = document.getElementById("svg-apparatus-container");
+            const type = sim.tipeVisual || "linear_track";
+
+            if (type === "linear_track") {
+                container.innerHTML = `
+                <svg viewBox="0 0 760 205" class="w-full max-w-4xl h-auto select-none">
+                    <defs>
+                        <linearGradient id="pvcGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#f8fafc"/>
+                            <stop offset="50%" stop-color="#cbd5e1"/>
+                            <stop offset="100%" stop-color="#94a3b8"/>
+                        </linearGradient>
+                        <clipPath id="waveClip">
+                            <rect x="95" y="10" width="630" height="150"/>
+                        </clipPath>
+                    </defs>
+
+                    <!-- Label Lintasan -->
+                    <text x="380" y="22" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="11" font-weight="bold">
+                        ${escapeHtml(sim.labelLintasan)}
+                    </text>
+
+                    <!-- Gelombang Akustik/Optik Memancar dari Sumber -->
+                    <g clip-path="url(#waveClip)">
+                        <circle cx="95" cy="95" r="20" fill="none" stroke="#38bdf8" class="svg-wave-pulse"/>
+                        <circle cx="95" cy="95" r="20" fill="none" stroke="#22d3ee" class="svg-wave-pulse-2"/>
+                        <circle cx="95" cy="95" r="20" fill="none" stroke="#818cf8" class="svg-wave-pulse-3"/>
+                    </g>
+
+                    <!-- Penyangga Kaki Rel -->
+                    <rect x="75" y="138" width="24" height="32" rx="4" fill="#334155"/>
+                    <rect x="665" y="138" width="24" height="32" rx="4" fill="#334155"/>
+
+                    <!-- Batang Rel Pipa PVC Berskala -->
+                    <rect x="85" y="118" width="615" height="22" rx="6" fill="url(#pvcGrad)" stroke="#64748b" stroke-width="1.5"/>
+
+                    <!-- Garis Skala Penggaris -->
+                    <g stroke="#334155" stroke-width="1.2" font-family="JetBrains Mono" font-size="9" fill="#1e293b">
+                        <line x1="100" y1="118" x2="100" y2="128"/><text x="100" y="137" text-anchor="middle">0</text>
+                        <line x1="216" y1="118" x2="216" y2="128"/><text x="216" y="137" text-anchor="middle">30</text>
+                        <line x1="332" y1="118" x2="332" y2="128"/><text x="332" y="137" text-anchor="middle">60</text>
+                        <line x1="448" y1="118" x2="448" y2="128"/><text x="448" y="137" text-anchor="middle">90</text>
+                        <line x1="564" y1="118" x2="564" y2="128"/><text x="564" y="137" text-anchor="middle">120</text>
+                        <line x1="680" y1="118" x2="680" y2="128"/><text x="680" y="137" text-anchor="middle">150</text>
+                    </g>
+
+                    <!-- Garis Jarak Aktif -->
+                    <line id="svg-distance-line" x1="100" y1="95" x2="293" y2="95" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 4"/>
+                    <text id="svg-distance-text" x="196" y="87" text-anchor="middle" fill="#fde047" font-family="JetBrains Mono" font-size="11" font-weight="bold">r = 50 cm</text>
+
+                    <!-- Sumber Titik (Speaker M3 Metal di 0 cm) -->
+                    <g transform="translate(52, 62)">
+                        <rect x="0" y="0" width="46" height="58" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+                        <circle cx="23" cy="26" r="15" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+                        <circle cx="23" cy="26" r="5" fill="#f59e0b"/>
+                        <text x="23" y="51" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8" font-weight="bold">SUMBER</text>
+                    </g>
+                    <text x="75" y="188" text-anchor="middle" fill="#cbd5e1" font-family="Inter" font-size="10" font-weight="600">
+                        ${escapeHtml(sim.labelSumber)}
+                    </text>
+
+                    <!-- Kereta Detektor (Sensor MAX4466 + ESP32) -->
+                    <g id="svg-detector-group" transform="translate(293, 56)">
+                        <rect x="-24" y="0" width="48" height="62" rx="8" fill="#0e7490" stroke="#67e8f9" stroke-width="2"/>
+                        <circle cx="-16" cy="34" r="9" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+                        <text x="4" y="25" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8" font-weight="bold">SENSOR</text>
+                        <text x="4" y="38" text-anchor="middle" fill="#a5f3fc" font-family="JetBrains Mono" font-size="7">ESP32</text>
+                        <rect x="-18" y="54" width="36" height="10" rx="3" fill="#0f172a"/>
+                    </g>
+                    <text id="svg-detector-caption" x="293" y="188" text-anchor="middle" fill="#67e8f9" font-family="Inter" font-size="10" font-weight="600">
+                        ${escapeHtml(sim.labelDetektor)}
+                    </text>
+                </svg>`;
+            } else if (type === "oscillation") {
+                container.innerHTML = `
+                <svg viewBox="0 0 500 210" class="w-full max-w-2xl h-auto select-none">
+                    <text x="250" y="18" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="11" font-weight="bold">${escapeHtml(sim.labelLintasan)}</text>
+                    <rect x="150" y="26" width="200" height="8" rx="4" fill="#64748b"/>
+                    <g class="svg-pendulum-swing">
+                        <line id="svg-pendulum-rod" x1="250" y1="30" x2="250" y2="145" stroke="#e2e8f0" stroke-width="3"/>
+                        <circle id="svg-pendulum-bob" cx="250" cy="145" r="18" fill="#06b6d4" stroke="#cffafe" stroke-width="2.5"/>
+                    </g>
+                    <text x="250" y="195" text-anchor="middle" fill="#fde047" font-family="JetBrains Mono" font-size="11">${escapeHtml(sim.labelSumber)} &harr; ${escapeHtml(sim.labelDetektor)}</text>
+                </svg>`;
+            } else if (type === "circuit_sensor") {
+                container.innerHTML = `
+                <svg viewBox="0 0 640 190" class="w-full max-w-3xl h-auto select-none">
+                    <text x="320" y="20" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="11" font-weight="bold">${escapeHtml(sim.labelLintasan)}</text>
+                    <rect x="110" y="45" width="420" height="105" rx="14" fill="none" stroke="#06b6d4" stroke-width="3" class="svg-circuit-flow"/>
+                    <rect x="55" y="70" width="110" height="55" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+                    <text x="110" y="95" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10" font-weight="bold">CATU DAYA</text>
+                    <text x="110" y="112" text-anchor="middle" fill="#e2e8f0" font-family="Inter" font-size="9">${escapeHtml(sim.labelSumber.slice(0, 18))}</text>
+                    <rect x="265" y="25" width="110" height="40" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                    <text id="svg-circuit-val" x="320" y="49" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="11" font-weight="bold">SENSOR AKTIF</text>
+                    <rect x="475" y="70" width="110" height="55" rx="10" fill="#0e7490" stroke="#67e8f9" stroke-width="2"/>
+                    <text x="530" y="95" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="10" font-weight="bold">DETEKTOR</text>
+                    <text x="530" y="112" text-anchor="middle" fill="#cffafe" font-family="Inter" font-size="9">${escapeHtml(sim.labelDetektor.slice(0, 18))}</text>
+                </svg>`;
+            } else if (type === "thermal") {
+                container.innerHTML = `
+                <svg viewBox="0 0 640 190" class="w-full max-w-3xl h-auto select-none">
+                    <text x="320" y="20" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="11" font-weight="bold">${escapeHtml(sim.labelLintasan)}</text>
+                    <rect x="90" y="65" width="110" height="65" rx="12" fill="#9a3412" stroke="#fb923c" stroke-width="2"/>
+                    <text x="145" y="102" text-anchor="middle" fill="#ffedd5" font-family="JetBrains Mono" font-size="11" font-weight="bold">PEMANAS</text>
+                    <rect x="220" y="78" width="200" height="40" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                    <rect id="svg-thermal-bar" x="224" y="82" width="100" height="32" rx="6" fill="#f97316"/>
+                    <rect x="440" y="65" width="110" height="65" rx="12" fill="#0e7490" stroke="#67e8f9" stroke-width="2"/>
+                    <text x="495" y="102" text-anchor="middle" fill="#cffafe" font-family="JetBrains Mono" font-size="11" font-weight="bold">TERMOMETER</text>
+                    <text x="320" y="168" text-anchor="middle" fill="#cbd5e1" font-family="Inter" font-size="11">${escapeHtml(sim.labelSumber)} &rarr; ${escapeHtml(sim.labelDetektor)}</text>
+                </svg>`;
+            } else {
+                container.innerHTML = `
+                <svg viewBox="0 0 680 185" class="w-full max-w-3xl h-auto select-none">
+                    <text x="340" y="20" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono" font-size="11" font-weight="bold">${escapeHtml(sim.labelLintasan)}</text>
+                    <line x1="160" y1="92" x2="520" y2="92" stroke="#38bdf8" stroke-width="3" class="svg-circuit-flow"/>
+                    <rect x="50" y="55" width="130" height="74" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+                    <text x="115" y="88" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10" font-weight="bold">SUMBER / INPUT</text>
+                    <text x="115" y="106" text-anchor="middle" fill="#e2e8f0" font-family="Inter" font-size="10">${escapeHtml(sim.labelSumber.slice(0, 20))}</text>
+                    <circle cx="340" cy="92" r="28" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+                    <text id="svg-general-val" x="340" y="96" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="10" font-weight="bold">AKTIF</text>
+                    <rect x="500" y="55" width="130" height="74" rx="12" fill="#0e7490" stroke="#67e8f9" stroke-width="2"/>
+                    <text x="565" y="88" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="10" font-weight="bold">DETEKTOR</text>
+                    <text x="565" y="106" text-anchor="middle" fill="#cffafe" font-family="Inter" font-size="10">${escapeHtml(sim.labelDetektor.slice(0, 20))}</text>
+                </svg>`;
+            }
+        }
+
+        function updateSvgDynamicElements(sim, freeVal) {
+            const vb = sim.variabelBebas;
+            const ratio = Math.max(0, Math.min(1, (freeVal - vb.min) / (vb.max - vb.min || 1)));
+
+            if (sim.tipeVisual === "linear_track") {
+                // Pemetaan skala 0..150 cm pada koordinat x = 100..680
+                const maxScale = vb.max > 0 ? vb.max : 150;
+                const xPos = 100 + Math.min(1, freeVal / maxScale) * 580;
+
+                const detGroup = document.getElementById("svg-detector-group");
+                const distLine = document.getElementById("svg-distance-line");
+                const distText = document.getElementById("svg-distance-text");
+                const detCap = document.getElementById("svg-detector-caption");
+
+                if (detGroup) detGroup.setAttribute("transform", `translate(${xPos}, 56)`);
+                if (distLine) distLine.setAttribute("x2", xPos);
+                if (distText) {
+                    distText.setAttribute("x", (100 + xPos) / 2);
+                    distText.textContent = `${vb.simbol} = ${freeVal} ${vb.satuan}`;
+                }
+                if (detCap) detCap.setAttribute("x", xPos);
+            } else if (sim.tipeVisual === "oscillation") {
+                const rod = document.getElementById("svg-pendulum-rod");
+                const bob = document.getElementById("svg-pendulum-bob");
+                const yEnd = 75 + ratio * 95;
+                if (rod) rod.setAttribute("y2", yEnd);
+                if (bob) bob.setAttribute("cy", yEnd);
+            } else if (sim.tipeVisual === "circuit_sensor") {
+                const label = document.getElementById("svg-circuit-val");
+                if (label) label.textContent = `${vb.simbol} = ${freeVal} ${vb.satuan}`;
+            } else if (sim.tipeVisual === "thermal") {
+                const bar = document.getElementById("svg-thermal-bar");
+                if (bar) bar.setAttribute("width", 20 + ratio * 172);
+            } else {
+                const gVal = document.getElementById("svg-general-val");
+                if (gVal) gVal.textContent = `${freeVal}${vb.satuan}`;
+            }
+        }
+
+        // ==================== TABEL DATA PENGAMATAN & EXPORT CSV ====================
+        function recordCurrentSimulationData() {
+            if (!window.latestSimSnapshot) return;
+            const snap = JSON.parse(JSON.stringify(window.latestSimSnapshot));
+            observationRecords.push(snap);
+            renderObservationTable();
+            updateRealtimeChart();
+        }
+
+        function deleteObservationRecord(index) {
+            observationRecords.splice(index, 1);
+            renderObservationTable();
+            updateRealtimeChart();
+        }
+
+        function clearObservationTable() {
+            observationRecords = [];
+            renderObservationTable();
+            updateRealtimeChart();
+        }
+
+        function renderObservationTable() {
+            const sim = activeModule.konfigurasiSimulasi;
+            const vb = sim.variabelBebas;
+            const outs = sim.variabelTerikat || [];
+
+            const thead = document.getElementById("obs-table-head");
+            thead.innerHTML = `
+                <tr>
+                    <th class="py-3 px-3 text-center w-12">No</th>
+                    <th class="py-3 px-3 bg-lab-800">${escapeHtml(vb.nama)} (${escapeHtml(vb.simbol)} [${escapeHtml(vb.satuan)}])</th>
+                    ${outs.map(o => `
+                        <th class="py-3 px-3">${escapeHtml(o.simbol)} Ukur (${escapeHtml(o.satuan)})</th>
+                        <th class="py-3 px-3 text-slate-300">${escapeHtml(o.simbol)} Teori (${escapeHtml(o.satuan)})</th>
+                    `).join("")}
+                    <th class="no-print py-3 px-3 text-center w-14">Aksi</th>
+                </tr>
+            `;
+
+            const tbody = document.getElementById("obs-table-body");
+            if (observationRecords.length === 0) {
+                const colCount = 3 + outs.length * 2;
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="${colCount}" class="py-8 px-4 text-center font-sans text-xs sm:text-sm text-slate-400">
+                            Belum ada data tercatat. Geser variabel pada simulator di atas lalu klik tombol <strong>"Catat Data ke Tabel"</strong>.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = observationRecords.map((rec, idx) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-2.5 px-3 text-center text-slate-500">${idx + 1}</td>
+                    <td class="py-2.5 px-3 font-bold text-lab-800 bg-lab-50/50">${rec.freeVarVal}</td>
+                    ${rec.outputs.map(o => `
+                        <td class="py-2.5 px-3 font-semibold text-slate-900">${formatSmartNumber(o.measured, o.presisi)}</td>
+                        <td class="py-2.5 px-3 text-slate-500">${formatSmartNumber(o.ideal, o.presisi)}</td>
+                    `).join("")}
+                    <td class="no-print py-2.5 px-3 text-center">
+                        <button onclick="deleteObservationRecord(${idx})" class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-2 py-0.5 rounded transition cursor-pointer" title="Hapus baris">
+                            &times;
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function exportObservationsCSV() {
+            const sim = activeModule.konfigurasiSimulasi;
+            const vb = sim.variabelBebas;
+            const outs = sim.variabelTerikat || [];
+
+            const headers = ["No", `${vb.simbol}_${vb.satuan}`];
+            outs.forEach(o => {
+                headers.push(`${o.simbol}_Ukur_${o.satuan}`);
+                headers.push(`${o.simbol}_Teori_${o.satuan}`);
+            });
+
+            let csv = headers.join(",") + "\n";
+            observationRecords.forEach((rec, idx) => {
+                const row = [idx + 1, rec.freeVarVal];
+                rec.outputs.forEach(o => {
+                    row.push(o.measured);
+                    row.push(o.ideal);
+                });
+                csv += row.join(",") + "\n";
+            });
+
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "Data_Pengamatan_Praktikum_Fisika.csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // ==================== GRAFIK CHART.JS REAL-TIME ====================
+        function initRealtimeChart() {
+            const ctx = document.getElementById("realtime-physics-chart");
+            if (realtimeChartInstance) {
+                realtimeChartInstance.destroy();
+            }
+
+            realtimeChartInstance = new Chart(ctx, {
+                type: "scatter",
+                data: {
+                    datasets: [
+                        {
+                            label: "Kurva Model Teoretis",
+                            data: [],
+                            showLine: true,
+                            borderColor: "#64748b",
+                            borderDash: [6, 5],
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.3
+                        },
+                        {
+                            label: "Data Pengamatan Tercatat",
+                            data: [],
+                            showLine: true,
+                            borderColor: "#0891b2",
+                            backgroundColor: "#0891b2",
+                            borderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: "Posisi Sensor Saat Ini",
+                            data: [],
+                            backgroundColor: "#f59e0b",
+                            borderColor: "#ffffff",
+                            borderWidth: 2,
+                            pointRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "top",
+                            labels: { font: { family: "Inter", size: 12 } }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: "Variabel Bebas", font: { family: "Inter", weight: "bold" } },
+                            ticks: { font: { family: "JetBrains Mono", size: 11 } }
+                        },
+                        y: {
+                            title: { display: true, text: "Variabel Terikat", font: { family: "Inter", weight: "bold" } },
+                            ticks: { font: { family: "JetBrains Mono", size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateRealtimeChart() {
+            if (!realtimeChartInstance) return;
+            const sim = activeModule.konfigurasiSimulasi;
+            const vb = sim.variabelBebas;
+            const outIdx = parseInt(document.getElementById("chart-y-selector").value || "0", 10);
+            const selectedOut = (sim.variabelTerikat || [])[outIdx];
+            if (!selectedOut) return;
+
+            // 1. Titik Kurva Teoretis (30 sampel di rentang min..max)
+            const theoryPoints = [];
+            const steps = 30;
+            for (let i = 0; i <= steps; i++) {
+                const xVal = vb.min + (i / steps) * (vb.max - vb.min);
+                const evalRes = evaluatePhysicsOutputs(xVal, false);
+                if (evalRes[outIdx]) {
+                    theoryPoints.push({ x: xVal, y: evalRes[outIdx].ideal });
+                }
+            }
+
+            // 2. Titik Data Pengamatan Tercatat
+            const recordedPoints = observationRecords
+                .map(rec => ({
+                    x: rec.freeVarVal,
+                    y: rec.outputs[outIdx]?.measured ?? 0
+                }))
+                .sort((a, b) => a.x - b.x);
+
+            // 3. Posisi Aktif Saat Ini
+            const activePoint = [];
+            if (window.latestSimSnapshot && window.latestSimSnapshot.outputs[outIdx]) {
+                activePoint.push({
+                    x: window.latestSimSnapshot.freeVarVal,
+                    y: window.latestSimSnapshot.outputs[outIdx].measured
+                });
+            }
+
+            realtimeChartInstance.data.datasets[0].data = theoryPoints;
+            realtimeChartInstance.data.datasets[1].data = recordedPoints;
+            realtimeChartInstance.data.datasets[2].data = activePoint;
+
+            realtimeChartInstance.options.scales.x.title.text = `${vb.nama} (${vb.simbol} [${vb.satuan}])`;
+            realtimeChartInstance.options.scales.y.title.text = `${selectedOut.nama} (${selectedOut.simbol} [${selectedOut.satuan}])`;
+            realtimeChartInstance.update("none");
+        }
+
+        // ==================== TAB 4: EVALUASI DATA AI & ASISTEN CHAT KONTEKSTUAL ====================
+        async function evaluateObservationDataWithAI() {
+            const resultBox = document.getElementById("ai-evaluation-result");
+            const btn = document.getElementById("btn-evaluate-ai");
+
+            if (observationRecords.length === 0) {
+                resultBox.classList.remove("hidden");
+                resultBox.innerHTML = `<p class="text-amber-300 font-semibold">⚠️ Tabel pengamatan masih kosong. Silakan buka Tab 3 (Simulasi & Pengambilan Data) dan catat minimal 3 titik pengamatan terlebih dahulu.</p>`;
+                return;
+            }
+
+            btn.disabled = true;
+            btn.classList.add("opacity-70");
+            resultBox.classList.remove("hidden");
+            resultBox.innerHTML = `<div class="flex items-center gap-2 text-lab-300"><span class="w-4 h-4 border-2 border-lab-400 border-t-transparent rounded-full animate-spin"></span><span>Gemini AI sedang menganalisis tren data pengamatan dan galat pengukuran Anda...</span></div>`;
+
+            const sim = activeModule.konfigurasiSimulasi;
+            const tableSummary = observationRecords.map((rec, i) => {
+                const outsStr = rec.outputs.map(o => `${o.simbol}_ukur=${formatSmartNumber(o.measured, o.presisi)} ${o.satuan} (teori=${formatSmartNumber(o.ideal, o.presisi)})`).join(", ");
+                return `Data ${i + 1}: ${sim.variabelBebas.simbol}=${rec.freeVarVal} ${sim.variabelBebas.satuan} -> ${outsStr}`;
+            }).join("\n");
+
+            const prompt = `Anda adalah dosen pembimbing praktikum fisika yang komunikatif dan teliti.
+Judul Praktikum: ${activeModule.judul}
+Tujuan Praktikum: ${activeModule.tujuanPraktikum.join("; ")}
+
+Berikut adalah data hasil pengamatan praktikan:
+${tableSummary}
+
+Berikan evaluasi terstruktur dalam bahasa Indonesia yang ringkas dan jelas meliputi:
+1. **Analisis Tren & Kesesuaian Teori**: Apakah data pengamatan mengikuti hukum/model fisika yang diharapkan?
+2. **Evaluasi Ketelitian & Sumber Galat**: Bandingkan nilai ukur vs nilai teori, serta jelaskan penyebab fluktuasi/penyimpangan secara fisis.
+3. **Saran Perbaikan & Kesimpulan Singkat**: Rekomendasi pengambilan data berikutnya dan poin kesimpulan utama.`;
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+                const data = await fetchGeminiWithBackoff(apiUrl, {
+                    contents: [{ role: "user", parts: [{ text: prompt }] }]
+                });
+
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Tidak ada respons analisis yang diterima.";
+                resultBox.innerHTML = formatMarkdownSimple(reply);
+            } catch (err) {
+                resultBox.innerHTML = `<p class="text-rose-400">Gagal melakukan evaluasi AI: ${escapeHtml(err.message)}</p>`;
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove("opacity-70");
+            }
+        }
+
+        function resetChatHistory() {
+            chatConversation = [];
+            const box = document.getElementById("chat-messages-box");
+            box.innerHTML = `
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-lab-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none px-4 py-3 text-xs sm:text-sm text-slate-700 shadow-sm max-w-[88%]">
+                        Riwayat percakapan telah direset. Apa yang ingin Anda diskusikan mengenai <strong>${escapeHtml(activeModule.judul)}</strong>?
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function sendQuickPrompt(text) {
+            document.getElementById("chat-user-input").value = text;
+            handleChatSubmit(new Event("submit"));
+        }
+
+        async function handleChatSubmit(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById("chat-user-input");
+            const sendBtn = document.getElementById("chat-send-btn");
+            const userText = inputEl.value.trim();
+            if (!userText) return;
+
+            inputEl.value = "";
+            appendChatBubble("user", userText);
+
+            sendBtn.disabled = true;
+            const loadingId = "chat-loading-" + Date.now();
+            appendChatLoading(loadingId);
+
+            const systemContext = `Anda adalah Asisten Laboratorium Fisika Virtual yang pedagogis, ramah, dan akurat.
+Konteks Praktikum Saat Ini:
+- Judul: ${activeModule.judul}
+- Tujuan: ${activeModule.tujuanPraktikum.join(" | ")}
+- Landasan Teori: ${activeModule.landasanTeori.penjelasan.join(" ")}
+- Alat & Bahan: ${activeModule.alatDanBahan.map(a => `${a.nama} (${a.fungsi})`).join("; ")}
+${rawExtractedDocumentText ? `- Kutipan Dokumen Panduan Asli:\n${rawExtractedDocumentText.slice(0, 8000)}` : ""}
+
+ATURAN PEDAGOGIS:
+- Jawab dalam Bahasa Indonesia yang mudah dipahami mahasiswa.
+- Bimbing pemahaman konsep, penurunan rumus, dan teknik kalibrasi alat secara bertahap.
+- Jangan langsung memberikan jawaban jadi secara mentah jika mahasiswa meminta mengerjakan soal laporan; berikan langkah berpikir dan petunjuk analitisnya.`;
+
+            chatConversation.push({ role: "user", parts: [{ text: userText }] });
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+                const res = await fetchGeminiWithBackoff(apiUrl, {
+                    contents: chatConversation,
+                    systemInstruction: { parts: [{ text: systemContext }] }
+                });
+
+                const reply = res?.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, saya belum dapat memproses pertanyaan tersebut.";
+                chatConversation.push({ role: "model", parts: [{ text: reply }] });
+
+                document.getElementById(loadingId)?.remove();
+                appendChatBubble("ai", reply);
+            } catch (err) {
+                document.getElementById(loadingId)?.remove();
+                appendChatBubble("ai", `Terjadi gangguan koneksi AI: ${err.message}`);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        function appendChatBubble(sender, text) {
+            const box = document.getElementById("chat-messages-box");
+            const wrapper = document.createElement("div");
+
+            if (sender === "user") {
+                wrapper.className = "flex justify-end";
+                wrapper.innerHTML = `
+                    <div class="bg-lab-700 text-white rounded-2xl rounded-tr-none px-4 py-2.5 text-xs sm:text-sm shadow-sm max-w-[85%]">
+                        ${escapeHtml(text)}
+                    </div>
+                `;
+            } else {
+                wrapper.className = "flex items-start gap-2.5";
+                wrapper.innerHTML = `
+                    <div class="w-7 h-7 rounded-lg bg-lab-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none px-4 py-3 text-xs sm:text-sm text-slate-700 shadow-sm max-w-[88%] space-y-1.5 leading-relaxed">
+                        ${formatMarkdownSimple(text)}
+                    </div>
+                `;
+            }
+
+            box.appendChild(wrapper);
+            box.scrollTop = box.scrollHeight;
+            lucide.createIcons();
+        }
+
+        function appendChatLoading(id) {
+            const box = document.getElementById("chat-messages-box");
+            const el = document.createElement("div");
+            el.id = id;
+            el.className = "flex items-center gap-2 text-xs text-slate-500 pl-9";
+            el.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-lab-600 border-t-transparent rounded-full animate-spin"></span><span>Asisten AI sedang menyusun penjelasan...</span>`;
+            box.appendChild(el);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // ==================== UTILITAS FORMATTING & SANITASI ====================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, "&#39;");
+        }
+
+        function formatMarkdownSimple(mdText) {
+            let safe = escapeHtml(mdText);
+            safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+            safe = safe.replace(/\*(.+?)\*/g, "<em>$1</em>");
+            safe = safe.replace(/`(.+?)`/g, '<code class="bg-slate-100 text-lab-800 px-1 py-0.5 rounded font-mono text-xs">$1</code>');
+            return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
+        }
+    </script>
+</body>
+</html>
